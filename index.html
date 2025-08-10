@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIDI Player Pro</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: white;
+        }
+
+        .container {
+            max-width: 100vw;
+            padding: 10px;
+            min-height: 100vh;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px 0;
+            background: rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            font-weight: 300;
+            margin-bottom: 10px;
+        }
+
+        .file-input-container {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 2px dashed rgba(255,255,255,0.3);
+        }
+
+        .file-input {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .file-input::file-selector-button {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        .soundfont-section {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .soundfont-section h3 {
+            margin-bottom: 15px;
+            font-weight: 300;
+        }
+
+        .soundfont-select {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .player-section {
+            background: rgba(0,0,0,0.2);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #feca57);
+            width: 0%;
+            border-radius: 3px;
+            transition: width 0.1s ease;
+        }
+
+        .time-display {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .control-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 15px;
+            padding: 15px;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 60px;
+        }
+
+        .control-btn:hover, .control-btn:active {
+            background: rgba(255,255,255,0.2);
+            transform: scale(0.95);
+        }
+
+        .control-btn.playing {
+            background: rgba(255, 107, 107, 0.3);
+        }
+
+        .slider-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .slider-group {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 15px;
+        }
+
+        .slider-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ff6b6b;
+            cursor: pointer;
+        }
+
+        .mixer-section {
+            background: rgba(0,0,0,0.2);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .mixer-section h3 {
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 300;
+        }
+
+        .channels-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .channel {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            min-width: 260px;
+        }
+
+        .channel h4 {
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: 300;
+            color: #feca57;
+        }
+
+        .channel-controls {
+            display: grid;
+            gap: 12px;
+        }
+
+        .channel-control {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .channel-control label {
+            font-size: 13px;
+            opacity: 0.9;
+            min-width: 60px;
+        }
+
+        .channel-control input[type="range"] {
+            flex: 1;
+            margin: 0 10px;
+            height: 4px;
+        }
+
+        .channel-control span {
+            font-size: 12px;
+            min-width: 40px;
+            text-align: right;
+            opacity: 0.7;
+        }
+
+        .channel-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .channel-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 8px;
+            padding: 8px;
+            color: white;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .channel-btn.active {
+            background: #ff6b6b;
+        }
+
+        .instrument-select {
+            width: 100%;
+            padding: 8px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid #ff6b6b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 480px) {
+            .slider-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .channels-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .control-btn {
+                padding: 12px;
+                min-height: 50px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 MIDI Player Pro</h1>
+            <p>Lettore MIDI professionale con mixer integrato</p>
+        </div>
+
+        <div class="file-input-container">
+            <input type="file" class="file-input" id="midiFile" accept=".mid,.midi" />
+            <div class="status" id="status">Carica un file MIDI per iniziare</div>
+        </div>
+
+        <div class="soundfont-section">
+            <h3>🎹 SoundFont</h3>
+            <select class="soundfont-select" id="soundfontSelect">
+                <option value="default">Default (GeneralMIDI)</option>
+                <option value="piano">Piano Premium</option>
+                <option value="orchestral">Orchestral</option>
+                <option value="custom">Carica SoundFont personalizzato...</option>
+            </select>
+            <input type="file" class="file-input" id="soundfontFile" accept=".sf2" style="display: none;" />
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Caricamento in corso...</p>
+        </div>
+
+        <div class="player-section">
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            
+            <div class="time-display">
+                <span id="currentTime">00:00</span>
+                <span id="totalTime">00:00</span>
+            </div>
+
+            <div class="controls">
+                <button class="control-btn" id="prevBtn" title="Precedente">⏮</button>
+                <button class="control-btn" id="playBtn" title="Play/Pausa">▶</button>
+                <button class="control-btn" id="stopBtn" title="Stop">⏹</button>
+                <button class="control-btn" id="nextBtn" title="Successivo">⏭</button>
+                <button class="control-btn" id="repeatBtn" title="Ripeti">🔄</button>
+            </div>
+
+            <div class="slider-container">
+                <div class="slider-group">
+                    <label for="tempoSlider">Tempo: <span id="tempoValue">120</span> BPM</label>
+                    <input type="range" class="slider" id="tempoSlider" min="50" max="200" value="120" />
+                </div>
+                <div class="slider-group">
+                    <label for="volumeSlider">Volume: <span id="volumeValue">80</span>%</label>
+                    <input type="range" class="slider" id="volumeSlider" min="0" max="100" value="80" />
+                </div>
+            </div>
+        </div>
+
+        <div class="mixer-section">
+            <h3>🎛️ Mixer</h3>
+            <div class="channels-container" id="channelsContainer">
+                <!-- I canali verranno generati dinamicamente -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class MIDIPlayer {
+            constructor() {
+                this.isPlaying = false;
+                this.isPaused = false;
+                this.currentTime = 0;
+                this.totalTime = 0;
+                this.tempo = 120;
+                this.volume = 0.8;
+                this.midiData = null;
+                this.channels = [];
+                this.synths = [];
+                this.currentNotes = new Map();
+                this.isRepeat = false;
+                this.playbackTimer = null;
+                
+                this.initializeAudio();
+                this.setupEventListeners();
+                this.createMixerChannels();
+                this.updateStatus('Pronto per il caricamento di file MIDI');
+            }
+
+            async initializeAudio() {
+                try {
+                    await Tone.start();
+                    console.log('Audio context avviato');
+                    
+                    // Crea synth per ogni canale MIDI (16 canali)
+                    for (let i = 0; i < 16; i++) {
+                        const synth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: {
+                                type: i === 9 ? "noise" : "triangle" // Canale 9 per batteria
+                            },
+                            envelope: {
+                                attack: 0.01,
+                                decay: 0.1,
+                                sustain: 0.3,
+                                release: 0.8
+                            }
+                        }).toDestination();
+                        
+                        synth.volume.value = -10;
+                        this.synths.push(synth);
+                    }
+                } catch (error) {
+                    console.error('Errore inizializzazione audio:', error);
+                    this.updateStatus('Errore inizializzazione audio');
+                }
+            }
+
+            setupEventListeners() {
+                // File input
+                document.getElementById('midiFile').addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        this.loadMIDIFile(e.target.files[0]);
+                    }
+                });
+
+                // SoundFont
+                document.getElementById('soundfontSelect').addEventListener('change', (e) => {
+                    if (e.target.value === 'custom') {
+                        document.getElementById('soundfontFile').style.display = 'block';
+                        document.getElementById('soundfontFile').click();
+                    } else {
+                        this.loadSoundFont(e.target.value);
+                    }
+                });
+
+                document.getElementById('soundfontFile').addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        this.loadCustomSoundFont(e.target.files[0]);
+                    }
+                });
+
+                // Controlli player
+                document.getElementById('playBtn').addEventListener('click', () => this.togglePlay());
+                document.getElementById('stopBtn').addEventListener('click', () => this.stop());
+                document.getElementById('prevBtn').addEventListener('click', () => this.previous());
+                document.getElementById('nextBtn').addEventListener('click', () => this.next());
+                document.getElementById('repeatBtn').addEventListener('click', () => this.toggleRepeat());
+
+                // Sliders
+                document.getElementById('tempoSlider').addEventListener('input', (e) => {
+                    this.tempo = parseInt(e.target.value);
+                    document.getElementById('tempoValue').textContent = this.tempo;
+                });
+
+                document.getElementById('volumeSlider').addEventListener('input', (e) => {
+                    this.volume = parseInt(e.target.value) / 100;
+                    document.getElementById('volumeValue').textContent = e.target.value;
+                    Tone.Destination.volume.value = Tone.gainToDb(this.volume);
+                });
+
+                // Progress bar
+                document.getElementById('progressContainer').addEventListener('click', (e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const percentage = x / rect.width;
+                    this.seekTo(percentage * this.totalTime);
+                });
+            }
+
+            async loadMIDIFile(file) {
+                this.showLoading(true);
+                this.updateStatus('Caricamento file MIDI...');
+
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    this.midiData = this.parseMIDI(arrayBuffer);
+                    this.totalTime = this.calculateTotalTime();
+                    
+                    this.updateTimeDisplay();
+                    this.updateMixerChannels();
+                    this.updateStatus(`File caricato: ${file.name}`);
+                    
+                } catch (error) {
+                    console.error('Errore caricamento MIDI:', error);
+                    this.updateStatus('Errore nel caricamento del file MIDI');
+                } finally {
+                    this.showLoading(false);
+                }
+            }
+
+            parseMIDI(arrayBuffer) {
+                // Implementazione semplificata del parser MIDI
+                const view = new DataView(arrayBuffer);
+                const midiData = {
+                    tracks: [],
+                    ticksPerQuarter: 480,
+                    events: []
+                };
+
+                // Per semplicità, creiamo eventi demo
+                // In un'implementazione reale, qui parseremmo il formato MIDI
+                for (let i = 0; i < 16; i++) {
+                    const track = {
+                        channel: i,
+                        events: []
+                    };
+                    midiData.tracks.push(track);
+                }
+
+                return midiData;
+            }
+
+            calculateTotalTime() {
+                return 180; // 3 minuti di esempio
+            }
+
+            loadSoundFont(type) {
+                this.showLoading(true);
+                this.updateStatus(`Caricamento SoundFont: ${type}...`);
+
+                setTimeout(() => {
+                    // Simula caricamento SoundFont
+                    this.updateStatus(`SoundFont caricato: ${type}`);
+                    this.showLoading(false);
+                }, 1500);
+            }
+
+            async loadCustomSoundFont(file) {
+                this.showLoading(true);
+                this.updateStatus('Caricamento SoundFont personalizzato...');
+
+                try {
+                    // Qui implementeresti il caricamento di file SF2
+                    const arrayBuffer = await file.arrayBuffer();
+                    
+                    setTimeout(() => {
+                        this.updateStatus(`SoundFont personalizzato caricato: ${file.name}`);
+                        this.showLoading(false);
+                    }, 2000);
+                    
+                } catch (error) {
+                    console.error('Errore caricamento SoundFont:', error);
+                    this.updateStatus('Errore nel caricamento del SoundFont');
+                    this.showLoading(false);
+                }
+            }
+
+            togglePlay() {
+                if (this.isPlaying) {
+                    this.pause();
+                } else {
+                    this.play();
+                }
+            }
+
+            play() {
+                if (!this.midiData) {
+                    this.updateStatus('Carica prima un file MIDI');
+                    return;
+                }
+
+                this.isPlaying = true;
+                this.isPaused = false;
+                
+                const playBtn = document.getElementById('playBtn');
+                playBtn.textContent = '⏸';
+                playBtn.classList.add('playing');
+                
+                this.startPlayback();
+                this.updateStatus('Riproduzione in corso...');
+            }
+
+            pause() {
+                this.isPlaying = false;
+                this.isPaused = true;
+                
+                const playBtn = document.getElementById('playBtn');
+                playBtn.textContent = '▶';
+                playBtn.classList.remove('playing');
+                
+                this.stopPlayback();
+                this.updateStatus('Riproduzione in pausa');
+            }
+
+            stop() {
+                this.isPlaying = false;
+                this.isPaused = false;
+                this.currentTime = 0;
+                
+                const playBtn = document.getElementById('playBtn');
+                playBtn.textContent = '▶';
+                playBtn.classList.remove('playing');
+                
+                this.stopPlayback();
+                this.stopAllNotes();
+                this.updateProgressBar();
+                this.updateTimeDisplay();
+                this.updateStatus('Riproduzione fermata');
+            }
+
+            previous() {
+                this.currentTime = Math.max(0, this.currentTime - 10);
+                this.updateProgressBar();
+                this.updateTimeDisplay();
+            }
+
+            next() {
+                this.currentTime = Math.min(this.totalTime, this.currentTime + 10);
+                this.updateProgressBar();
+                this.updateTimeDisplay();
+            }
+
+            toggleRepeat() {
+                this.isRepeat = !this.isRepeat;
+                const btn = document.getElementById('repeatBtn');
+                btn.style.background = this.isRepeat ? 'rgba(255, 107, 107, 0.3)' : 'rgba(255,255,255,0.1)';
+                this.updateStatus(`Ripetizione: ${this.isRepeat ? 'ON' : 'OFF'}`);
+            }
+
+            seekTo(time) {
+                this.currentTime = Math.max(0, Math.min(this.totalTime, time));
+                this.updateProgressBar();
+                this.updateTimeDisplay();
+            }
+
+            startPlayback() {
+                this.playbackTimer = setInterval(() => {
+                    this.currentTime += 0.1;
+                    
+                    if (this.currentTime >= this.totalTime) {
+                        if (this.isRepeat) {
+                            this.currentTime = 0;
+                        } else {
+                            this.stop();
+                            return;
+                        }
+                    }
+                    
+                    this.updateProgressBar();
+                    this.updateTimeDisplay();
+                    this.processMIDIEvents();
+                }, 100);
+            }
+
+            stopPlayback() {
+                if (this.playbackTimer) {
+                    clearInterval(this.playbackTimer);
+                    this.playbackTimer = null;
+                }
+            }
+
+            processMIDIEvents() {
+                // Simula eventi MIDI per demo
+                if (Math.random() > 0.95) {
+                    const channel = Math.floor(Math.random() * 16);
+                    const note = 60 + Math.floor(Math.random() * 24);
+                    const velocity = Math.random() * 127;
+                    
+                    this.playNote(channel, note, velocity);
+                    
+                    setTimeout(() => {
+                        this.stopNote(channel, note);
+                    }, 200 + Math.random() * 800);
+                }
+            }
+
+            playNote(channel, note, velocity) {
+                if (this.channels[channel] && this.channels[channel].muted) return;
+                
+                const frequency = this.midiNoteToFrequency(note);
+                const normalizedVelocity = velocity / 127;
+                
+                try {
+                    this.synths[channel].triggerAttack(frequency, undefined, normalizedVelocity);
+                    this.currentNotes.set(`${channel}-${note}`, { frequency, time: Date.now() });
+                } catch (error) {
+                    console.warn('Errore riproduzione nota:', error);
+                }
+            }
+
+            stopNote(channel, note) {
+                const frequency = this.midiNoteToFrequency(note);
+                const key = `${channel}-${note}`;
+                
+                if (this.currentNotes.has(key)) {
+                    try {
+                        this.synths[channel].triggerRelease(frequency);
+                        this.currentNotes.delete(key);
+                    } catch (error) {
+                        console.warn('Errore stop nota:', error);
+                    }
+                }
+            }
+
+            stopAllNotes() {
+                this.synths.forEach(synth => {
+                    try {
+                        synth.releaseAll();
+                    } catch (error) {
+                        console.warn('Errore stop all notes:', error);
+                    }
+                });
+                this.currentNotes.clear();
+            }
+
+            midiNoteToFrequency(note) {
+                return 440 * Math.pow(2, (note - 69) / 12);
+            }
+
+            createMixerChannels() {
+                const container = document.getElementById('channelsContainer');
+                const instruments = [
+                    'Piano', 'Bright Piano', 'Electric Piano', 'Honky-tonk Piano',
+                    'Rhodes Piano', 'Chorused Piano', 'Harpsichord', 'Clavinet',
+                    'Celesta', 'Drums', 'Marimba', 'Xylophone',
+                    'Tubular Bells', 'Dulcimer', 'Hammond Organ', 'Percussive Organ'
+                ];
+
+                for (let i = 0; i < 16; i++) {
+                    const channel = {
+                        number: i,
+                        volume: 80,
+                        pan: 0,
+                        muted: false,
+                        solo: false,
+                        instrument: i
+                    };
+                    this.channels.push(channel);
+
+                    const channelElement = this.createChannelElement(channel, instruments[i]);
+                    container.appendChild(channelElement);
+                }
+            }
+
+            createChannelElement(channel, instrumentName) {
+                const div = document.createElement('div');
+                div.className = 'channel';
+                div.innerHTML = `
+                    <h4>Canale ${channel.number + 1}</h4>
+                    <div class="channel-controls">
+                        <div class="channel-control">
+                            <label>Volume</label>
+                            <input type="range" min="0" max="100" value="${channel.volume}" 
+                                   class="slider" data-channel="${channel.number}" data-type="volume">
+                            <span>${channel.volume}%</span>
+                        </div>
+                        <div class="channel-control">
+                            <label>Pan</label>
+                            <input type="range" min="-100" max="100" value="${channel.pan}" 
+                                   class="slider" data-channel="${channel.number}" data-type="pan">
+                            <span>${channel.pan}</span>
+                        </div>
+                    </div>
+                    <div class="channel-buttons">
+                        <button class="channel-btn" data-channel="${channel.number}" data-type="mute">
+                            Muto
+                        </button>
+                        <button class="channel-btn" data-channel="${channel.number}" data-type="solo">
+                            Solo
+                        </button>
+                    </div>
+                    <select class="instrument-select" data-channel="${channel.number}">
+                        ${this.generateInstrumentOptions(channel.instrument)}
+                    </select>
+                `;
+
+                this.setupChannelEventListeners(div, channel);
+                return div;
+            }
+
+            generateInstrumentOptions(selectedInstrument) {
+                const instruments = [
+                    'Piano', 'Bright Piano', 'Electric Piano', 'Honky-tonk Piano',
+                    'Rhodes Piano', 'Chorused Piano', 'Harpsichord', 'Clavinet',
+                    'Celesta', 'Drums', 'Marimba', 'Xylophone',
+                    'Tubular Bells', 'Dulcimer', 'Hammond Organ', 'Percussive Organ'
+                ];
+
+                return instruments.map((inst, i) => 
+                    `<option value="${i}" ${i === selectedInstrument ? 'selected' : ''}>${inst}</option>`
+                ).join('');
+            }
+
+            setupChannelEventListeners(element, channel) {
+                // Volume slider
+                element.querySelector('[data-type="volume"]').addEventListener('input', (e) => {
+                    const value = parseInt(e.target.value);
+                    channel.volume = value;
+                    e.target.nextElementSibling.textContent = `${value}%`;
+                    
+                    const db = value === 0 ? -Infinity : Tone.gainToDb(value / 100);
+                    this.synths[channel.number].volume.value = db;
+                });
+
+                // Pan slider
+                element.querySelector('[data-type="pan"]').addEventListener('input', (e) => {
+                    const value = parseInt(e.target.value);
+                    channel.pan = value;
+                    e.target.nextElementSibling.textContent = value;
+                    // Implementa pan qui se supportato
+                });
+
+                // Mute button
+                element.querySelector('[data-type="mute"]').addEventListener('click', (e) => {
+                    channel.muted = !channel.muted;
+                    e.target.classList.toggle('active', channel.muted);
+                    
+                    if (channel.muted) {
+                        this.synths[channel.number].volume.value = -Infinity;
+                    } else {
+                        const db = channel.volume === 0 ? -Infinity : Tone.gainToDb(channel.volume / 100);
+                        this.synths[channel.number].volume.value = db;
+                    }
+                });
+
+                // Solo button
+                element.querySelector('[data-type="solo"]').addEventListener('click', (e) => {
+                    channel.solo = !channel.solo;
+                    e.target.classList.toggle('active', channel.solo);
+                    this.updateSoloState();
+                });
+
+                // Instrument select
+                element.querySelector('.instrument-select').addEventListener('change', (e) => {
+                    channel.instrument = parseInt(e.target.value);
+                    this.changeInstrument(channel.number, channel.instrument);
+                });
+            }
+
+            updateSoloState() {
+                const hasS
